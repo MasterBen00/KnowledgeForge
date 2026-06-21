@@ -1,0 +1,60 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: KnowledgeForge-web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.8.0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: KnowledgeForge-web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm test:unit -- --run
+      - run: pnpm test:e2e -- --project=chromium
+
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: KnowledgeForge-backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_DB: knowledgeforge
+          POSTGRES_USER: knowledgeforge
+          POSTGRES_PASSWORD: knowledgeforge
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U knowledgeforge -d knowledgeforge"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install --upgrade pip
+      - run: pip install -e ".[dev]"
+      - run: alembic upgrade head
+      - run: ruff check .
+      - run: pytest

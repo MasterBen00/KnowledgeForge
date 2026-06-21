@@ -1,0 +1,17 @@
+groups:
+  - name: knowledgeforge
+    rules:
+      - alert: KnowledgeForgeApiDown
+        expr: up{job="knowledgeforge-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: KnowledgeForge API is unavailable
+      - alert: KnowledgeForgeWorkerBacklog
+        expr: knowledgeforge_background_jobs_pending > 100
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: KnowledgeForge document worker backlog is elevated

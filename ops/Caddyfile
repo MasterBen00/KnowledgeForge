@@ -1,0 +1,9 @@
+knowledgeforge.example.com {
+  encode zstd gzip
+  reverse_proxy web:80
+}
+
+api.knowledgeforge.example.com {
+  encode zstd gzip
+  reverse_proxy api:8000
+}
